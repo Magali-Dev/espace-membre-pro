@@ -1,22 +1,95 @@
-{% extends 'base.html. twig' %}
+{% extends 'base.html.twig' %}
 
-{% block title %} Inscription {% endblock %}
+{% block title %}Exercice Inscription • Formation DWWM{% endblock %}
 
 {% block body %}
-
-<h1> Inscription </h1>
-
-<div class="card mx-auto mt-5" style="max-width: 400px; ">
-<div class="card-header"> Inscription </div>
-<div class="card-body">
-{{ form_start(registrationForm) }}
-{{ form_row(registrationForm.username) }}
-{{ form_row(registrationForm.email) }}
-{{ form_row(registrationForm.plainPassword) }}
-
-<button class="btn btn-primary mt-3"> Valider </button>
-{{ form_end(registrationForm) }}
+<div class="exercice-theme py-5" style="background-color: #FFF5E6;">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="p-4 border rounded shadow-sm" style="background-color: white;">
+                   <h1 class="mb-4 text-center" style="color: #E67E22;">
+                        <i class="fas fa-user-plus me-2"></i> Inscription
+                    </h1>
+                    {% for message in app.flashes('success') %}
+                        <div class="alert alert-success">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                    {{ form_start(registrationForm, {
+                        'attr': {
+                            'class': 'exercise-form',
+                            'novalidate': 'novalidate'  # Désactive la validation HTML5 pour utiliser Symfony
+                        }
+                    }) }}
+                    {{ form_row(registrationForm._token) }}
+                    <div class="mb-3">
+                        {{ form_label(registrationForm.email, 'Email', {'label_attr': {'class': 'form-label fw-bold'}}) }}
+                        {{ form_widget(registrationForm.email, {
+                            'attr': {
+                                'class': 'form-control' ~ (registrationForm.email.vars.errors|length ? ' is-invalid' : ''),
+                                'placeholder': 'exemple@email.com'
+                            }
+                        }) }}
+                        <div class="invalid-feedback">
+                            {{ form_errors(registrationForm.email) }}
+                        </div>
+                        <small class="text-muted">Votre email ne sera pas partagé</small>
+                    </div>
+                    <div class="mb-3">
+                        {{ form_label(registrationForm.username, 'Pseudo', {'label_attr': {'class': 'form-label fw-bold'}}) }}
+                        {{ form_widget(registrationForm.username, {
+                            'attr': {
+                                'class': 'form-control' ~ (registrationForm.username.vars.errors|length ? ' is-invalid' : ''),
+                                'placeholder': 'Choisissez un pseudo'
+                            }
+                        }) }}
+                        <div class="invalid-feedback">
+                            {{ form_errors(registrationForm.username) }}
+                        </div>
+                    </div>
+                    <div class="mb-4 position-relative">
+                        {{ form_label(registrationForm.plainPassword, 'Mot de passe', {'label_attr': {'class': 'form-label fw-bold'}}) }}
+                        {{ form_widget(registrationForm.plainPassword, {
+                            'attr': {
+                                'class': 'form-control' ~ (registrationForm.plainPassword.vars.errors|length ? ' is-invalid' : ''),
+                                'placeholder': '••••••••',
+                                'id': 'password-field'
+                            }
+                        }) }}
+                        
+                        <div class="invalid-feedback">
+                            {{ form_errors(registrationForm.plainPassword) }}
+                        </div>
+                        <small class="text-muted">Minimum 6 caractères</small>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-warning btn-lg">
+                            <i class="fas fa-user-plus me-2"></i> Créer mon compte
+                        </button>
+                    </div>
+                    <div class="text-center mt-3">
+                        <p class="mb-0">
+                            Déjà inscrit ? <a href="{{ path('app_login') }}" class="text-primary">Connectez-vous ici</a>
+                        </p>
+                    </div>
+                    
+                    {{ form_end(registrationForm) }}
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
+<div class="container mt-4">
+    <div class="alert alert-info">
+        <h4>Points clés de cet exercice :</h4>
+        <ul>
+            <li><strong>FormBuilder Symfony</strong> : Création du formulaire en PHP</li>
+            <li><strong>Validation</strong> : Contrôle des données côté serveur</li>
+            <li><strong>Sécurité</strong> : Protection CSRF, hachage du mot de passe</li>
+            <li><strong>UX</strong> : Feedback visuel pour les erreurs, toggle password</li>
+            <li><strong>Twig</strong> : Rendu et personnalisation du formulaire</li>
+        </ul>
+    </div>
 </div>
-
 {% endblock %}

@@ -1,15 +1,95 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Hello HomeController!{% endblock %}
+{% block title %}Exercice Espace Membre • Formation DWWM{% endblock %}
 
 {% block body %}
-<style>
-    .example-wrapper { margin: 1em auto; max-width: 800px; width: 95%; font: 18px/1.5 sans-serif; }
-    .example-wrapper code { background: #F5F5F5; padding: 2px 6px; }
-</style>
 
-<div class="example-wrapper">
-    <h1>Hello {{ controller_name }}! ✅</h1>
-    <h2>Projet espace membre </h2>
+<div class="exercice-theme" style="background-color: #FFF5E6;">
+    <section class="welcome-section text-center py-5">
+        <div class="container">
+           <h1 class="mb-4" style="color: #E67E22;">Exercice Espace Membre</h1>
+            <div class="alert alert-info mx-auto" style="max-width: 600px;">
+                <strong>Objectif de l'exercice :</strong> Créer un système d'authentification avec Symfony comprenant :
+                <ul class="text-start">
+                    <li>Inscription des membres</li>
+                    <li>Connexion/Déconnexion</li>
+                    <li>Espace membre sécurisé</li>
+                    <li>Interface administrateur</li>
+                </ul>
+            </div>
+            <div class="d-flex justify-content-center gap-4 mt-5 flex-wrap">
+                {% if app.user %}
+                    
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <a href="{{ path('app_admin') }}" class="btn btn-danger">
+                            <i class="fas fa-lock me-2"></i> Admin
+                        </a>
+                    {% endif %}
+                    
+                    <a href="{{ path('app_espace_membre') }}" class="btn btn-warning">
+                        <i class="fas fa-user me-2"></i> Mon Espace
+                    </a>
+                    
+                    <a href="{{ path('app_logout') }}" class="btn btn-outline-dark">
+                        <i class="fas fa-sign-out-alt me-2"></i> Déconnexion
+                    </a>
+                {% else %}
+                  <a href="{{ path('app_register') }}" class="btn btn-success">
+                        <i class="fas fa-user-plus me-2"></i> Inscription
+                    </a>
+                    <a href="{{ path('app_login') }}" class="btn btn-primary">
+                        <i class="fas fa-sign-in-alt me-2"></i> Connexion
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+    <section class="py-5" style="background-color: #F0F0F0;">
+        <div class="container">
+            <h2 class="text-center mb-5" style="color: #27AE60;">Fonctionnalités implémentées</h2>
+            <div class="row g-4">
+              <div class="col-md-4">
+                    <div class="p-4 h-100 border rounded" style="background-color: white;">
+                        <div class="text-center mb-3">
+                            <i class="fas fa-users fa-3x" style="color: #3498DB;"></i>
+                        </div>
+                        <h3 class="text-center mb-3" style="color: #2980B9;">Authentification</h3>
+                        <p class="text-center">
+                            Système complet d'inscription et de connexion avec hachage des mots de passe.
+                        </p>
+                    </div>
+                </div>
+                
+                
+                <div class="col-md-4">
+                    <div class="p-4 h-100 border rounded" style="background-color: white;">
+                        <div class="text-center mb-3">
+                            <i class="fas fa-user-shield fa-3x" style="color: #E74C3C;"></i>
+                        </div>
+                        <h3 class="text-center mb-3" style="color: #C0392B;">Rôles utilisateurs</h3>
+                        <p class="text-center">
+                            Distinction entre membres normaux et administrateurs avec contrôle d'accès.
+                        </p>
+                    </div>
+                </div>
+                
+                
+                
+            </div>
+        </div>
+    </section>
+</div>
+<div class="container mt-4">
+    <div class="alert alert-secondary">
+        <h4>Notes pédagogiques :</h4>
+        <p>Cet exercice permet de travailler :</p>
+        <ul>
+            <li>Le système de sécurité de Symfony</li>
+            <li>La création de formulaires d'authentification</li>
+            <li>La gestion des rôles et permissions</li>
+            <li>Le templating avec Twig</li>
+            <li>L'organisation du code selon les bonnes pratiques</li>
+        </ul>
+    </div>
 </div>
 {% endblock %}

@@ -2,96 +2,165 @@
 
 {% block title %}Espace Admin{% endblock %}
 
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .card {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            border: none;
+        }
+        .card-header {
+            background-color: #f8f9fa;
+            font-weight: 600;
+        }
+        .list-group-item {
+            transition: all 0.3s ease;
+        }
+        .list-group-item:hover {
+            background-color: #f8f9fa;
+        }
+        .btn-sm {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+        }
+    </style>
+{% endblock %}
+
 {% block body %}
 <div class="container mt-5">
-    {# 1. En-tête et bouton de déconnexion #}
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>Bienvenue Administrateur {{ app.user.username }}</h2>
-        <a href="{{ path('app_logout') }}" class="btn btn-outline-secondary">Déconnexion</a>
+  <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">Bienvenue Administrateur {{ app.user.username }}</h2>
+        <div>
+            <a href="{{ path('app_home') }}" class="btn btn-outline-primary me-2">
+                <i class="fas fa-home"></i> Accueil
+            </a>
+            <a href="{{ path('app_logout') }}" class="btn btn-outline-danger">
+                <i class="fas fa-sign-out-alt"></i> Déconnexion
+            </a>
+        </div>
     </div>
 
+    
+    {% for type, messages in app.flashes(['success', 'warning', 'danger']) %}
+        {% for message in messages %}
+            <div class="alert alert-{{ type }} alert-dismissible fade show">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    {% endfor %}
+
     <div class="row">
-        {# 2. Card Historique de connexions #}
+        {# Card Historique de connexions #}
         <div class="col-md-6 mb-4">
-            <div class="card">
+            <div class="card h-100">
                 <div class="card-header d-flex justify-content-between align-items-center">
-                    <span>Historique des connexions</span>
-                    <button class="btn btn-sm btn-link" data-bs-toggle="collapse" data-bs-target="#connexionsList">
-                        Voir
+                    <span><i class="fas fa-history me-2"></i>Historique des connexions</span>
+                    <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#connexionsList">
+                        <i class="fas fa-chevron-down"></i>
                     </button>
                 </div>
                 <div id="connexionsList" class="collapse show">
-                    <ul class="list-group list-group-flush">
-                        {% for c in connexions %}
-                        <li class="list-group-item">
-                            {{ c.utilisateur.username }} - 
-                            {{ c.dateConnexion|date('Y-m-d H:i:s') }}
-                            {% if c.dateDeconnexion %}
-                            / {{ c.dateDeconnexion|date('H:i:s') }}
-                            {% endif %}
-                            - {{ c.roleAuMoment }}
-                        </li>
+                    <div class="card-body p-0">
+                        {% if connexions is empty %}
+                            <div class="alert alert-info m-3">Aucune connexion enregistrée</div>
                         {% else %}
-                        <li class="list-group-item">Aucune connexion enregistrée.</li>
-                        {% endfor %}
-                    </ul>
+                            <ul class="list-group list-group-flush">
+                                {% for c in connexions %}
+                                <li class="list-group-item">
+                                    <div class="d-flex justify-content-between">
+                                        <div>
+                                            <strong>{{ c.utilisateur.username }}</strong>
+                                            <div class="text-muted small">
+                                                {{ c.dateConnexion|date('d/m/Y H:i:s') }}
+                                                {% if c.dateDeconnexion %}
+                                                    - {{ c.dateDeconnexion|date('H:i:s') }}
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        <span class="badge bg-secondary">{{ c.roleAuMoment }}</span>
+                                    </div>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    </div>
                 </div>
             </div>
         </div>
 
-        {# 3. Card Historique des messages #}
+        {# Card Gestion des messages #}
         <div class="col-md-6 mb-4">
-            <div class="card">
-                <div class="card-header">Gestion des messages</div>
+            <div class="card h-100">
+                <div class="card-header">
+                    <i class="fas fa-envelope me-2"></i>Gestion des messages
+                </div>
                 <div class="card-body">
-                    {% for msg in app.flashes('success') %}
-                    <div class="alert alert-success">{{ msg }}</div>
-                    {% endfor %}
-                    {% for msg in app.flashes('warning') %}
-                    <div class="alert alert-warning">{{ msg }}</div>
-                    {% endfor %}
-                    {% for msg in app.flashes('danger') %}
-                    <div class="alert alert-danger">{{ msg }}</div>
-                    {% endfor %}
-
                     {% if messages is empty %}
-                    <p>Aucun message à traiter.</p>
+                        <div class="alert alert-info">Aucun message à traiter</div>
                     {% else %}
-                    <table class="table">
-                        <thead>
-                            <tr>
-                                <th>Auteur</th>
-                                <th>Contenu</th>
-                                <th>Date d'envoi</th>
-                                <th>Status</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for m in messages %}
-                            <tr>
-                                <td>{{ m.auteur.username }}</td>
-                                <td>{{ m.contenu|slice(0, 50) ~ (m.contenu|length > 50 ? '...' : '') }}</td>
-                                <td>{{ m.dateEnvoi|date('Y-m-d H:i') }}</td>
-                                <td>{{ m.status }}</td>
-                                <td>
-                                    <form action="{{ path('admin_message_validate', {id: m.id}) }}" 
-                                          method="post" style="display: inline;">
-                                        <button class="btn btn-sm btn-success">Valider</button>
-                                    </form>
-                                    <form action="{{ path('admin_message_refuse', {id: m.id}) }}" 
-                                          method="post" style="display: inline;">
-                                        <button class="btn btn-sm btn-warning">Refuser</button>
-                                    </form>
-                                    <form action="{{ path('admin_message_delete', {id: m.id}) }}" 
-                                          method="post" style="display: inline;">
-                                        <button class="btn btn-sm btn-danger">Supprimer</button>
-                                    </form>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Auteur</th>
+                                        <th>Contenu</th>
+                                        <th>Date</th>
+                                        <th>Statut</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for m in messages %}
+                                    <tr>
+                                        <td>{{ m.auteur.username }}</td>
+                                        <td>{{ m.contenu|slice(0, 50) ~ (m.contenu|length > 50 ? '...' : '') }}</td>
+                                        <td>{{ m.dateEnvoi|date('d/m/Y H:i') }}</td>
+                                        <td>
+                                            <span class="badge rounded-pill bg-{{ 
+                                                m.status == constant('App\\Entity\\Message::STATUS_VALIDE') ? 'success' : 
+                                                m.status == constant('App\\Entity\\Message::STATUS_REFUSE') ? 'danger' : 
+                                                'warning' 
+                                            }}">
+                                                {{ m.status|replace({'_': ' '})|capitalize }}
+                                            </span>
+                                        </td>
+                                        <td class="text-nowrap">
+                                            {# Formulaire Validation #}
+                                            <form action="{{ path('admin_message_validate', {id: m.id}) }}" method="post" class="d-inline">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('validate_' ~ m.id) }}">
+                                                <button type="submit" class="btn btn-sm btn-success" 
+                                                    {{ m.status == constant('App\\Entity\\Message::STATUS_VALIDE') ? 'disabled' : '' }}
+                                                    title="Valider le message">
+                                                    <i class="fas fa-check"></i>
+                                                </button>
+                                            </form>
+
+                                            {# Formulaire Refus #}
+                                            <form action="{{ path('admin_message_refuse', {id: m.id}) }}" method="post" class="d-inline">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('refuse_' ~ m.id) }}">
+                                                <button type="submit" class="btn btn-sm btn-warning" 
+                                                    {{ m.status == constant('App\\Entity\\Message::STATUS_REFUSE') ? 'disabled' : '' }}
+                                                    title="Refuser le message">
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                            </form>
+
+                                            {# Formulaire Suppression #}
+                                            <form action="{{ path('admin_message_delete', {id: m.id}) }}" method="post" class="d-inline">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('delete_' ~ m.id) }}">
+                                                <button type="submit" class="btn btn-sm btn-danger" 
+                                                    onclick="return confirm('Êtes-vous sûr de vouloir supprimer ce message ?');"
+                                                    title="Supprimer le message">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
                     {% endif %}
                 </div>
             </div>

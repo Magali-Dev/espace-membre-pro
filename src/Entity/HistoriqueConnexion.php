@@ -15,17 +15,26 @@ class HistoriqueConnexion
     #[ORM\Column]
     private ?int $id = null;
 
-    // * Date de connexion (peut être nulle si en cours)
+    /**
+     * Date/heure de connexion de l'utilisateur
+     * Peut être null si la connexion est en cours
+     */
     #[ORM\Column(nullable: true)]
-    #[Assert\Type(\DateTimeImmutable::class)]
+    #[Assert\Type(\DateTimeImmutable::class)] // Validation du type de données
     private ?\DateTimeImmutable $dateConnexion = null;
 
-    // * Date de déconnexion (peut être nulle si pas encore déco)
+    /**
+     * Date/heure de déconnexion de l'utilisateur
+     * Peut être null si l'utilisateur est toujours connecté
+     */
     #[ORM\Column(nullable: true)]
-    #[Assert\Type(\DateTimeImmutable::class)]
+    #[Assert\Type(\DateTimeImmutable::class)] // Validation du type de données
     private ?\DateTimeImmutable $dateDeconnexion = null;
 
-    // * Role de l'utilisateur au moment de la connexion
+    /**
+     * Rôle de l'utilisateur au moment de la connexion
+     * Permet de conserver l'historique des rôles même s'ils changent
+     */
     #[ORM\Column(length: 50, nullable: true)]
     #[Assert\Length(
         max: 50,
@@ -33,10 +42,23 @@ class HistoriqueConnexion
     )]
     private ?string $roleAuMoment = null;
 
-    // * L'utilisateur concerné - obligatoire pour un historique valide
-    #[ORM\ManyToOne(inversedBy: 'historiqueConnexions')]
+    /**
+     * Relation ManyToOne vers l'entité Utilisateur
+     * Un historique appartient à un seul utilisateur
+     * Un utilisateur peut avoir plusieurs historiques de connexion
+     * 
+     * Paramètres :
+     * - inversedBy: correspond à la propriété dans Utilisateur
+     * - nullable: false rend la relation obligatoire
+     */
+    #[ORM\ManyToOne(targetEntity: Utilisateur::class, inversedBy: 'historiqueConnexions')]
+    #[ORM\JoinColumn(nullable: false)] // La relation est obligatoire
     #[Assert\NotNull(message: 'L\'utilisateur doit être renseigné dans l\'historique de connexion.')]
     private ?Utilisateur $utilisateur = null;
+
+    // ====================
+    // GETTERS ET SETTERS
+    // ====================
 
     public function getId(): ?int
     {
@@ -87,17 +109,26 @@ class HistoriqueConnexion
         return $this;
     }
 
+    // ====================
+    // METHODES METIERS
+    // ====================
+
     /**
-     * Validation personnalisée : si les deux dates sont fournies, la déconnexion ne peut pas précéder la connexion.
+     * Validation personnalisée des dates
+     * Vérifie que la date de déconnexion n'est pas antérieure à la date de connexion
+     * 
+     * @param ExecutionContextInterface $context Contexte de validation
+     * @param mixed $payload Données supplémentaires (non utilisées ici)
      */
     #[Assert\Callback]
     public function validateDates(ExecutionContextInterface $context, $payload): void
     {
+        // On vérifie seulement si les deux dates sont renseignées
         if ($this->dateConnexion && $this->dateDeconnexion) {
             if ($this->dateDeconnexion < $this->dateConnexion) {
                 $context->buildViolation('La date de déconnexion ne peut pas être antérieure à la date de connexion.')
-                    ->atPath('dateDeconnexion')
-                    ->addViolation();
+                    ->atPath('dateDeconnexion') // Associe l'erreur au champ dateDeconnexion
+                    ->addViolation(); // Ajoute l'erreur au contexte
             }
         }
     }

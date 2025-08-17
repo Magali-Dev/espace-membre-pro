@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\HistoriqueConnexion;
 use App\Entity\Message;
 use App\Form\MessageType;
+use App\Repository\MessageRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -18,27 +19,57 @@ class MemberController extends AbstractController
     #[IsGranted('ROLE_USER')]
     public function index(
         Request $request,
-        EntityManagerInterface $em
+        EntityManagerInterface $em,
+        MessageRepository $messageRepository
     ): Response {
         $user = $this->getUser();
 
-        // 1. Historique de connexion
-        $history = new HistoriqueConnexion();
-        $history->setUtilisateur($user)
-               ->setDateConnexion(new \DateTimeImmutable())
-               ->setRoleAuMoment($user->getRoles()[0] ?? 'ROLE_USER');
+        // 1. Historique de connexion (version optimisée)
+        $this->logConnection($user, $em);
+
+        // 2. Gestion des messages
+        $form = $this->handleMessageForm($request, $em);
+        if ($form instanceof Response) {
+            return $form;
+        }
+
+        // 3. Récupération des messages (via le repository)
+        $messages = $messageRepository->findBy(
+            ['auteur' => $user],
+            ['dateEnvoi' => 'DESC']
+        );
+
+        return $this->render('member/espace_membre.html.twig', [
+            'user' => $user,
+            'form' => $form->createView(),
+            'messages' => $messages,
+        ]);
+    }
+
+    private function logConnection($user, EntityManagerInterface $em): void
+    {
+        $history = (new HistoriqueConnexion())
+            ->setUtilisateur($user)
+            ->setDateConnexion(new \DateTimeImmutable())
+            ->setRoleAuMoment($user->getRoles()[0] ?? 'ROLE_USER');
+        
         $em->persist($history);
         $em->flush();
+    }
 
-        // 2. Formulaire de message
+    private function handleMessageForm(
+        Request $request, 
+        EntityManagerInterface $em
+    ) {
         $message = new Message();
         $form = $this->createForm(MessageType::class, $message);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $message->setAuteur($user)
+            $message->setAuteur($this->getUser())  // Modification ici
                    ->setDateEnvoi(new \DateTimeImmutable())
-                   ->setStatus('en_attente');
+                   ->setStatus(Message::STATUS_EN_ATTENTE);
+            
             $em->persist($message);
             $em->flush();
 
@@ -46,15 +77,6 @@ class MemberController extends AbstractController
             return $this->redirectToRoute('app_espace_membre');
         }
 
-        // 3. Messages de l'utilisateur
-        $messages = $em->getRepository(Message::class)
-                      ->findBy(['auteur' => $user], ['dateEnvoi' => 'DESC']);
-
-        return $this->render('member/espace_membre.html.twig', [
-            'user' => $user,
-            'history' => $history,
-            'form' => $form->createView(),
-            'messages' => $messages,
-        ]);
+        return $form;
     }
 }

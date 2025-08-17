@@ -15,7 +15,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 class AdminController extends AbstractController
 {
-    #[Route('', name: 'app_espace_admin')]
+    #[Route('/', name: 'app_admin')]
     public function index(EntityManagerInterface $em): Response
     {
         $connexions = $em->getRepository(HistoriqueConnexion::class)
@@ -33,19 +33,19 @@ class AdminController extends AbstractController
     #[Route('/message/{id}/validate', name: 'admin_message_validate', methods: ['POST'])]
     public function validateMessage(Message $message, EntityManagerInterface $em): RedirectResponse
     {
-        $message->setStatus('validé');
+        $message->setStatus(Message::STATUS_VALIDE); // Utilisez la constante
         $em->flush();
         $this->addFlash('success', 'Message validé avec succès.');
-        return $this->redirectToRoute('app_espace_admin');
+        return $this->redirectToRoute('app_admin');
     }
 
     #[Route('/message/{id}/refuse', name: 'admin_message_refuse', methods: ['POST'])]
     public function refuseMessage(Message $message, EntityManagerInterface $em): RedirectResponse
     {
-        $message->setStatus('refusé');
+        $message->setStatus(Message::STATUS_REFUSE); // Utilisez la constante
         $em->flush();
         $this->addFlash('warning', 'Message refusé.');
-        return $this->redirectToRoute('app_espace_admin');
+        return $this->redirectToRoute('app_admin');
     }
 
     #[Route('/message/{id}/delete', name: 'admin_message_delete', methods: ['POST'])]
@@ -54,6 +54,6 @@ class AdminController extends AbstractController
         $em->remove($message);
         $em->flush();
         $this->addFlash('danger', 'Message supprimé.');
-        return $this->redirectToRoute('app_espace_admin');
+        return $this->redirectToRoute('app_admin');
     }
 }

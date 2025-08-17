@@ -46,6 +46,7 @@
         "symfony/webpack-encore-bundle": "^2.2",
         "symfony/yaml": "7.3.*",
         "twig/extra-bundle": "^2.12|^3.0",
+        "twig/intl-extra": "^3.21",
         "twig/twig": "^2.12|^3.0"
     },
     "config": {
@@ -83,6 +84,11 @@
             "assets:install %PUBLIC_DIR%": "symfony-cmd",
             "importmap:install": "symfony-cmd"
         },
+    
+    
+        "test": "php bin/phpunit -- colors=always",
+        "test:unit": "php bin/phpunit -- colors=always tests/Entity",
+        "test: functional": "php bin/phpunit -- colors=always tests/Controller",
         "post-install-cmd": [
             "@auto-scripts"
         ],

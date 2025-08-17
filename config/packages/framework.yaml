@@ -10,6 +10,7 @@ framework:
 
 when@test:
     framework:
-        test: true
-        session:
+    csrf_protection: true,
+    test: true
+    session:
             storage_factory_id: session.storage.factory.mock_file

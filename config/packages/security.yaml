@@ -2,12 +2,16 @@ security:
     # https://symfony.com/doc/current/security.html#registering-the-user-hashing-passwords
     password_hashers:
         Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+        App\Entity\Utilisateur:
+            algorithm: auto
     # https://symfony.com/doc/current/security.html#loading-the-user-the-user-provider
     providers:
         app_user_provider:
             entity:
                class: App\Entity\Utilisateur
                property: email
+        # used to reload user from session & other features (e.g. switch_user)
+        # used to reload user from session & other features (e.g. switch_user)
     firewalls:
         dev:
             pattern: ^/(_(profiler|wdt)|css|images|js)/
@@ -15,18 +19,20 @@ security:
         main:
             lazy: true
             provider: app_user_provider
-            # form_login:
-            #     login_path: app_login
-            #     check_path: app_login
-            #     enable_csrf: true
+            form_login:
+                login_path: app_login
+                check_path: app_login
+                username_parameter: email
+                password_parameter: password
+                enable_csrf: true
            
-            custom_authenticators:
-                - App\Security\LoginFormAuthenticator
+            # custom_authenticators:
+            #     - App\Security\LoginFormAuthenticator
                 # where to redirect after logout
                 # target: app_any_route
             logout:
                  path: app_logout
-                 target: /
+                 target: app_home
 
             # activate different ways to authenticate
             # https://symfony.com/doc/current/security.html#the-firewall
@@ -39,13 +45,16 @@ security:
     access_control:
     #  - { path: ^/register, roles: IS_AUTHENTICATED_ANONYMOUSLY }
     #  - { path: ^/login, roles: IS_AUTHENTICATED_ANONYMOUSLY }
-
+     - { path: ^/login, roles: PUBLIC_ACCESS }
      - { path: ^/espace-membre, roles: ROLE_USER }
      - { path: ^/espace-admin, roles: ROLE_ADMIN }
 
 when@test:
     security:
+     role_hierarchy:
+        ROLE_ADMIN: [ROLE_USER, ROLE_ADMIN] 
         password_hashers:
+            App\Entity\Utilisateur: 'auto'
             # By default, password hashers are resource intensive and take time. This is
             # important to generate secure password hashes. In tests however, secure hashes
             # are not important, waste resources and increase test times. The following

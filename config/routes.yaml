@@ -3,3 +3,15 @@ controllers:
         path: ../src/Controller/
         namespace: App\Controller
     type: attribute
+# config/routes.yaml
+app_home:
+    path: /
+    controller: App\Controller\HomeController::index
+
+app_admin:
+    path: /espace-admin
+    controller: App\Controller\AdminController::index
+
+app_espace_membre:
+    path: /espace-membre
+    controller: App\Controller\MemberController::index

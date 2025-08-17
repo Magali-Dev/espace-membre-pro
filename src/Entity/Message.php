@@ -11,14 +11,16 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 #[ORM\Entity(repositoryClass: MessageRepository::class)]
 class Message
 {
+    // Définition des statuts sous forme de constante
     public const STATUS_EN_ATTENTE = 'en_attente';
     public const STATUS_VALIDE = 'valide';
     public const STATUS_REFUSE = 'refuse';
 
-    private const ALLOWED_STATUSES = [
-        self::STATUS_EN_ATTENTE,
-        self::STATUS_VALIDE,
-        self::STATUS_REFUSE,
+    // Liste des statuts disponibles pour la validation
+    public const STATUS_CHOICES = [
+        'En attente' => self::STATUS_EN_ATTENTE,
+        'Validé' => self::STATUS_VALIDE,
+        'Refusé' => self::STATUS_REFUSE
     ];
 
     #[ORM\Id]
@@ -26,31 +28,30 @@ class Message
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(type: Types::TEXT, nullable: true)]
-    #[Assert\NotBlank(message: 'Le contenu du message ne peut pas être vide.')]
+    #[ORM\Column(type: Types::TEXT)]
+    #[Assert\NotBlank(message: 'Le message ne peut pas être vide')]
     #[Assert\Length(
         min: 10,
-        minMessage: 'Le message doit contenir au moins {{ limit }} caractères.',
         max: 5000,
-        maxMessage: 'Le message ne peut pas dépasser {{ limit }} caractères.'
+        minMessage: 'Le message doit faire au moins {{ limit }} caractères',
+        maxMessage: 'Le message ne peut dépasser {{ limit }} caractères'
     )]
     private ?string $contenu = null;
 
-    #[ORM\Column(nullable: true)]
-    #[Assert\Type(\DateTimeImmutable::class)]
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private ?\DateTimeImmutable $dateEnvoi = null;
 
-    #[ORM\Column(length: 20, nullable: true)]
-    #[Assert\NotBlank(message: 'Le statut doit être défini.')]
-    #[Assert\Choice(
-        choices: self::ALLOWED_STATUSES,
-        message: 'Le statut "{{ value }}" n\'est pas valide. Valeurs autorisées : {{ choices }}.'
-    )]
-    private ?string $status = null;
+    #[ORM\Column(length: 20)]
+    private ?string $status = self::STATUS_EN_ATTENTE;
 
-    #[ORM\ManyToOne(inversedBy: 'messages')]
-    #[Assert\NotNull(message: 'L\'auteur du message doit être renseigné.')]
+    #[ORM\ManyToOne(targetEntity: Utilisateur::class)]
+    #[ORM\JoinColumn(nullable: false)]
     private ?Utilisateur $auteur = null;
+
+    public function __construct()
+    {
+        $this->dateEnvoi = new \DateTimeImmutable();
+    }
 
     public function getId(): ?int
     {
@@ -62,7 +63,7 @@ class Message
         return $this->contenu;
     }
 
-    public function setContenu(?string $contenu): static
+    public function setContenu(string $contenu): static
     {
         $this->contenu = $contenu;
         return $this;
@@ -73,7 +74,7 @@ class Message
         return $this->dateEnvoi;
     }
 
-    public function setDateEnvoi(?\DateTimeImmutable $dateEnvoi): static
+    public function setDateEnvoi(\DateTimeImmutable $dateEnvoi): static
     {
         $this->dateEnvoi = $dateEnvoi;
         return $this;
@@ -84,8 +85,21 @@ class Message
         return $this->status;
     }
 
-    public function setStatus(?string $status): static
+    public function getStatusLabel(): string
     {
+        return array_flip(self::STATUS_CHOICES)[$this->status] ?? 'Inconnu';
+    }
+
+    public function setStatus(string $status): static
+    {
+        if (!array_key_exists($status, array_flip(self::STATUS_CHOICES))) {
+            throw new \InvalidArgumentException(sprintf(
+                'Statut invalide "%s". Les statuts valides sont : %s',
+                $status,
+                implode(', ', self::STATUS_CHOICES)
+            ));
+        }
+
         $this->status = $status;
         return $this;
     }
@@ -101,29 +115,13 @@ class Message
         return $this;
     }
 
-    /**
-     * Règles métiers supplémentaires :
-     * - La date d'envoi ne peut pas être dans le futur
-     * - Si le statut est valide, le message doit avoir un contenu non vide (déjà couvert par NotBlank)
-     */
     #[Assert\Callback]
-    public function validateMessage(ExecutionContextInterface $context, $payload): void
+    public function validate(ExecutionContextInterface $context): void
     {
-        // Date ne peut pas être dans le futur
-        if ($this->dateEnvoi instanceof \DateTimeImmutable) {
-            $now = new \DateTimeImmutable();
-            if ($this->dateEnvoi > $now) {
-                $context->buildViolation('La date d\'envoi ne peut pas être dans le futur.')
-                    ->atPath('dateEnvoi')
-                    ->addViolation();
-            }
-        }
-
-        // Statut cohérent (redondant avec Choice mais sécurise)
-        if ($this->status !== null && !in_array($this->status, self::ALLOWED_STATUSES, true)) {
-            $context->buildViolation('Statut invalide.')
-                ->atPath('status')
-                ->addViolation();
+        if ($this->dateEnvoi > new \DateTimeImmutable()) {
+            $context->buildViolation('La date ne peut être dans le futur')
+                   ->atPath('dateEnvoi')
+                   ->addViolation();
         }
     }
 }

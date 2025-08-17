@@ -1,3 +1,14 @@
 body {
-    background-color: rgb(244, 71, 8);
+    background-color: rgb(178, 13, 203);
+}
+.form-error {
+    color: #dc3545;
+    font-size: 0.875em;
+    margin-top: 0.25rem;
+    display: block;
+}
+
+
+.is-invalid {
+    border-color: #dc3545 !important;
 }
